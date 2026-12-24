@@ -147,12 +147,29 @@ Section 3.2.1 of {{SP800-186}}.
   MUST fail if `p` is not valid.
 
 `RandomScalar(seed) -> k`:
-: Implemented by masking and range-checking the seed, as described below.
+: Masks and range-checks the seed, as described in {{random-scalar}}.
 
 `ElementToSharedSecret(p) -> ss`:
 : The shared secret is the X coordinate of the elliptic curve point `p`,
   encoded as an `Nss`-byte string using the Field-Element-to-Octet-String
   function in {{SEC1}}.
+
+The group constants for the P-521 group are as follows:
+
+`Nseed`:
+: 66
+
+`Nscalar`:
+: 66
+
+`Nelem`:
+: 133
+
+`Nss`:
+: 66
+{:compact}
+
+## RandomScalar {#random-scalar}
 
 The RandomScalar function is defined as follows:
 
@@ -187,21 +204,6 @@ When it succeeds, `sk` is uniformly distributed over the nonzero scalars.
 Because `Nseed` equals `Nscalar`, there is only one candidate.  RandomScalar
 never retries: it fails if that candidate is rejected.  The RandomScalar test
 vectors in {{test-vectors}} include candidates that are rejected.
-
-The group constants for the P-521 group are as follows:
-
-`Nseed`:
-: 66
-
-`Nscalar`:
-: 66
-
-`Nelem`:
-: 133
-
-`Nss`:
-: 66
-{:compact}
 
 ## Element Validation {#validation}
 
@@ -251,16 +253,6 @@ The KEM constants for the resulting hybrid KEM are as follows:
 : 32
 {:compact}
 
-## Deterministic Encapsulation
-
-{{Appendix A of HYBRID-KEMS}} defines deterministic encapsulation for a hybrid
-KEM when its components support it.  As in {{CONCRETE}}, ML-KEM-1024 supports it
-with `Nrandom = 32`, and the P-521 nominal group supports it with
-`Nrandom = Nseed = 66`.  MLKEM1024-P521 therefore supports deterministic
-encapsulation with `Nrandom = 98`.
-
-Deterministic encapsulation is intended for testing only.
-
 # Security Considerations
 
 The security considerations of {{HYBRID-KEMS}} and {{CONCRETE}} apply.  In
@@ -294,6 +286,16 @@ Labels" registry established by {{HYBRID-KEMS}}:
 
 --- back
 
+# Deterministic Encapsulation {#deterministic-encapsulation}
+
+{{Appendix A of HYBRID-KEMS}} defines deterministic encapsulation for a hybrid
+KEM when its components support it.  As in {{CONCRETE}}, ML-KEM-1024 supports it
+with `Nrandom = 32`, and the P-521 nominal group supports it with
+`Nrandom = Nseed = 66`.  MLKEM1024-P521 therefore supports deterministic
+encapsulation with `Nrandom = 98`.
+
+Deterministic encapsulation is intended for testing only.
+
 # Test Vectors
 
 This section provides test vectors for MLKEM1024-P521, for the P-521
@@ -304,6 +306,7 @@ an encapsulation.  The fields are as follows:
 
 * `seed` - the seed used for deterministic key generation
 * `randomness` - the randomness used for deterministic encapsulation
+  ({{deterministic-encapsulation}})
 * `encapsulation_key` - the derived encapsulation key
 * `decapsulation_key` - the derived decapsulation key
 * `decapsulation_key_pq` - the 64-byte ML-KEM-1024 seed (d || z) derived from
