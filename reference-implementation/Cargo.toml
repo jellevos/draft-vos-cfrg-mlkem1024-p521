@@ -1,0 +1,39 @@
+[package]
+name = "mlkem1024-p521"
+version = "0.1.0"
+edition = "2024"
+description = "Reference implementation of MLKEM1024-P521 from draft-vos-cfrg-mlkem1024-p521"
+license = "MIT OR Apache-2.0"
+authors = ["Jelle Vos <jelle_v_vos@apple.com>"]
+publish = false
+
+[dependencies]
+# The CG framework, ML-KEM-1024, SHAKE256, and SHA3-256 are taken unchanged from
+# the reference implementation of draft-irtf-cfrg-concrete-hybrid-kems, pinned
+# to a specific commit so that the test vectors are reproducible.
+concrete-hybrid-kem = { git = "https://github.com/cfrg/draft-irtf-cfrg-concrete-hybrid-kems", rev = "e76e1939fb5bec71d3d6c206de20ca2c008f1f80" }
+
+# P-521 arithmetic
+p521 = { version = "0.13", features = ["arithmetic"] }
+
+# Utilities
+sha3 = "0.10"
+hex = { version = "0.4", features = ["serde"] }
+hex-literal = "1.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[lib]
+name = "mlkem1024_p521"
+
+[[bin]]
+name = "generate_vectors"
+path = "src/bin/generate_vectors.rs"
+
+[[bin]]
+name = "verify_vectors"
+path = "src/bin/verify_vectors.rs"
+
+[[bin]]
+name = "vectors_to_markdown"
+path = "src/bin/vectors_to_markdown.rs"
