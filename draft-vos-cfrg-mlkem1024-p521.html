@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Hybrid PQ/T Key Encapsulation Mechanism Combining ML-KEM-1024 and P-521</title>
+<meta content="Jelle Vos" name="author">
+<meta content="
+       This document defines MLKEM1024-P521, a PQ/T hybrid Key Encapsulation
+Mechanism (KEM) that combines ML-KEM-1024 with Diffie-Hellman over the NIST
+P-521 elliptic curve, using the CG framework from the generic CFRG hybrid KEM
+specification.  It complements the concrete hybrid KEMs already defined by CFRG
+with an instance whose traditional component has larger parameters than
+P-256, X25519, and P-384. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="post quantum" name="keyword">
+<meta content="kem" name="keyword">
+<meta content="PQ" name="keyword">
+<meta content="hybrid" name="keyword">
+<meta content="P-521" name="keyword">
+<meta content="draft-vos-cfrg-mlkem1024-p521-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-vos-cfrg-mlkem1024-p521.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">MLKEM1024-P521</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Vos</td>
+<td class="center">Expires 27 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Network Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-vos-cfrg-mlkem1024-p521-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-24" class="published">24 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Informational</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-27">27 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">J. Vos</div>
+<div class="org">Apple, Inc.</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Hybrid PQ/T Key Encapsulation Mechanism Combining ML-KEM-1024 and P-521</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This document defines MLKEM1024-P521, a PQ/T hybrid Key Encapsulation
+Mechanism (KEM) that combines ML-KEM-1024 with Diffie-Hellman over the NIST
+P-521 elliptic curve, using the CG framework from the generic CFRG hybrid KEM
+specification.  It complements the concrete hybrid KEMs already defined by CFRG
+with an instance whose traditional component has larger parameters than
+P-256, X25519, and P-384.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<section class="note rfcEditorRemove" id="section-note.1">
+      <h2 id="name-about-this-document">
+<a href="#name-about-this-document" class="section-name selfRef">About This Document</a>
+      </h2>
+<p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+<p id="section-note.1-2">
+        The latest revision of this draft can be found at <span><a href="https://jellevos.github.io/draft-vos-cfrg-mlkem1024-p521/draft-vos-cfrg-mlkem1024-p521.html">https://jellevos.github.io/draft-vos-cfrg-mlkem1024-p521/draft-vos-cfrg-mlkem1024-p521.html</a></span>.
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-vos-cfrg-mlkem1024-p521/">https://datatracker.ietf.org/doc/draft-vos-cfrg-mlkem1024-p521/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+<p id="section-note.1-3">
+        Discussion of this document takes place on the
+        Crypto Forum Research Group mailing list (<span><a href="mailto:cfrg@ietf.org">mailto:cfrg@ietf.org</a></span>),
+        which is archived at <span><a href="https://mailarchive.ietf.org/arch/search/?email_list=cfrg">https://mailarchive.ietf.org/arch/search/?email_list=cfrg</a></span>.
+        Subscribe at <span><a href="https://www.ietf.org/mailman/listinfo/cfrg/">https://www.ietf.org/mailman/listinfo/cfrg/</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+<p id="section-note.1-4">Source for this draft and an issue tracker can be found at
+        <span><a href="https://github.com/jellevos/draft-vos-cfrg-mlkem1024-p521">https://github.com/jellevos/draft-vos-cfrg-mlkem1024-p521</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 27 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-p-521-nominal-group" class="internal xref">P-521 Nominal Group</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1" class="keepWithNext"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-element-validation" class="internal xref">Element Validation</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-mlkem1024-p521" class="internal xref">MLKEM1024-P521</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-deterministic-encapsulation" class="internal xref">Deterministic Encapsulation</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-mlkem1024-p521-test-vectors" class="internal xref">MLKEM1024-P521 Test Vectors</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-p-521-randomscalar-test-vec" class="internal xref">P-521 RandomScalar Test Vectors</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.3">
+                <p id="section-toc.1-1.8.2.3.1"><a href="#appendix-A.3" class="auto internal xref">A.3</a>.  <a href="#name-p-521-invalid-element-test-" class="internal xref">P-521 Invalid Element Test Vectors</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-open-issues" class="internal xref">Open Issues</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">PQ/T hybrid Key Encapsulation Mechanisms (KEMs) combine a post-quantum KEM with
+a traditional algorithm, so that the hybrid remains secure as long as either
+component is secure.  <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span> defines a general framework for
+constructing such KEMs, and <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> defines three concrete instances:
+MLKEM768-P256, MLKEM768-X25519, and MLKEM1024-P384.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">This document defines one additional instance, MLKEM1024-P521.  It uses the
+same framework (CG), PRG (SHAKE256), KDF (SHA3-256), and ML-KEM-1024 component
+as MLKEM1024-P384 in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>, and replaces P-384 with P-521.  The only new
+component is a P-521 nominal group, which this document defines using the same
+point and shared-secret encodings, and the same private-scalar bitmask, as
+DHKEM(P-521, HKDF-SHA512) in <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">There are three reasons to define this instance:<a href="#section-1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-4.1">
+          <p id="section-1-4.1.1">MLKEM1024-P521 is intended for applications that want a larger traditional
+component than the instances in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> provide. This provides
+longer-term hedging against cryptanalytic advances.<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-4.2">
+          <p id="section-1-4.2.1">ML-KEM-1024 is the largest ML-KEM configuration and P-521 is the largest of
+the prime-field curves in <span>[<a href="#SP800-186" class="cite xref">SP800-186</a>]</span>. They are the most conservative
+choices.<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-4.3">
+          <p id="section-1-4.3.1">In December 2026, the CFRG chairs asked for companion documents that add larger
+classical parameters to existing CFRG specifications without reopening the base
+documents <span>[<a href="#CFRG-DEGRADATION" class="cite xref">CFRG-DEGRADATION</a>]</span>. This document is such a companion to <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>.<a href="#section-1-4.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-5">A larger traditional component does not provide meaningful security against a
+quantum attacker.  Against such an attacker, MLKEM1024-P521 should not be deemed
+more secure than ML-KEM-1024.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<p id="section-1-6">MLKEM1024-P521 is not specific to any protocol.  It is intended to be usable
+wherever the hybrid KEMs from <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> are, for example in HPKE via <span>[<a href="#HPKE-PQ" class="cite xref">HPKE-PQ</a>]</span>.<a href="#section-1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="conventions-and-definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the terminology and notation of <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<p id="section-2-3">The function OS2IP converts a byte string to a non-negative integer, as
+described in <span>[<a href="#RFC8017" class="cite xref">RFC8017</a>]</span>, assuming big-endian byte order.<a href="#section-2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="group-p521">
+<section id="section-3">
+      <h2 id="name-p-521-nominal-group">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-p-521-nominal-group" class="section-name selfRef">P-521 Nominal Group</a>
+      </h2>
+<p id="section-3-1">This section defines a nominal group based on the NIST P-521 elliptic curve
+<span>[<a href="#SP800-186" class="cite xref">SP800-186</a>]</span>, implementing the Nominal Group interface from <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>.
+It follows the P-256 and P-384 nominal groups in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>, except for the
+RandomScalar function and an explicit element validation requirement.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">Group elements are elliptic curve points, represented as byte strings in the
+uncompressed representation defined by the Elliptic-Curve-Point-to-Octet-String
+function in <span>[<a href="#SEC1" class="cite xref">SEC1</a>]</span>.  Scalars are represented as <code>Nscalar</code>-byte integers in
+big-endian byte order.  The generator <code>g</code> is the standard base point defined in
+Section 3.2.1 of <span>[<a href="#SP800-186" class="cite xref">SP800-186</a>]</span>.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3-3">
+        <dt id="section-3-3.1">
+<code>Exp(p, x) -&gt; q</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-3.2">
+          <p id="section-3-3.2.1">Computes the scalar multiplication of the element <code>p</code> by the scalar <code>x</code>,
+according to the group law for the curve specified in <span>[<a href="#SP800-186" class="cite xref">SP800-186</a>]</span>.
+Implementations <span class="bcp14">MUST</span> validate <code>p</code> as described in <a href="#validation" class="auto internal xref">Section 3.1</a>, and Exp
+<span class="bcp14">MUST</span> fail if <code>p</code> is not valid.<a href="#section-3-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-3.3">
+<code>RandomScalar(seed) -&gt; k</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-3.4">
+          <p id="section-3-3.4.1">Implemented by masking and range-checking the seed, as described below.<a href="#section-3-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-3.5">
+<code>ElementToSharedSecret(p) -&gt; ss</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-3.6">
+          <p id="section-3-3.6.1">The shared secret is the X coordinate of the elliptic curve point <code>p</code>,
+encoded as an <code>Nss</code>-byte string using the Field-Element-to-Octet-String
+function in <span>[<a href="#SEC1" class="cite xref">SEC1</a>]</span>.<a href="#section-3-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-3-4">The RandomScalar function is defined as follows:<a href="#section-3-4" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-3-5">
+<pre>
+def RandomScalar(seed):
+  candidate = seed[0 : Nscalar]
+  candidate[0] = candidate[0] &amp; 0x01
+  sk = OS2IP(candidate)
+
+  if sk == 0 or sk &gt;= order:
+    raise Exception("RandomScalar failed")
+  return sk
+</pre><a href="#section-3-5" class="pilcrow">¶</a>
+</div>
+<p id="section-3-6">Since <code>Nscalar</code> is 66 bytes (528 bits) and the group order is slightly less than
+2^521, the mask clears the top seven bits of the candidate, so that <code>sk</code> is less
+than 2^521.  This is the same bitmask that <span><a href="https://rfc-editor.org/rfc/rfc9180#section-7.1.3" class="relref">Section 7.1.3</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> uses for
+DHKEM(P-521, HKDF-SHA512).  Without the mask, almost all candidates would be
+rejected.<a href="#section-3-6" class="pilcrow">¶</a></p>
+<p id="section-3-7">The <code>order</code> variable is the order of the P-521 group (see Section 3.2.1 of
+<span>[<a href="#SP800-186" class="cite xref">SP800-186</a>]</span>), reproduced here for reference:<a href="#section-3-7" class="pilcrow">¶</a></p>
+<div class="alignLeft art-ascii-art art-text artwork" id="section-3-8">
+<pre>
+0x01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  fa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409
+</pre><a href="#section-3-8" class="pilcrow">¶</a>
+</div>
+<p id="section-3-9">RandomScalar fails on a uniformly random seed with probability less than 2^-262.
+When it succeeds, <code>sk</code> is uniformly distributed over the nonzero scalars.<a href="#section-3-9" class="pilcrow">¶</a></p>
+<p id="section-3-10">Because <code>Nseed</code> equals <code>Nscalar</code>, there is only one candidate.  RandomScalar
+never retries: it fails if that candidate is rejected.  The RandomScalar test
+vectors in <a href="#test-vectors" class="auto internal xref">Appendix A</a> include candidates that are rejected.<a href="#section-3-10" class="pilcrow">¶</a></p>
+<p id="section-3-11">The group constants for the P-521 group are as follows:<a href="#section-3-11" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlCompact dlParallel" id="section-3-12">
+        <dt id="section-3-12.1">
+<code>Nseed</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-12.2">
+          <p id="section-3-12.2.1">66<a href="#section-3-12.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-12.3">
+<code>Nscalar</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-12.4">
+          <p id="section-3-12.4.1">66<a href="#section-3-12.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-12.5">
+<code>Nelem</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-12.6">
+          <p id="section-3-12.6.1">133<a href="#section-3-12.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-12.7">
+<code>Nss</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-3-12.8">
+          <p id="section-3-12.8.1">66<a href="#section-3-12.8.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<div id="validation">
+<section id="section-3.1">
+        <h3 id="name-element-validation">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-element-validation" class="section-name selfRef">Element Validation</a>
+        </h3>
+<p id="section-3.1-1">An element <code>p</code> is valid if and only if all these properties hold:<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.1-2.1">
+            <p id="section-3.1-2.1.1"><code>p</code> is exactly <code>Nelem</code> bytes long and its first byte is 0x04<a href="#section-3.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.1-2.2">
+            <p id="section-3.1-2.2.1">the two coordinates encoded in <code>p</code> are both less than the field prime
+2^521 - 1<a href="#section-3.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.1-2.3">
+            <p id="section-3.1-2.3.1">the point with these coordinates satisfies the curve equation<a href="#section-3.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.1-3">These checks correspond to the public key validation for P-521 required by
+<span><a href="https://rfc-editor.org/rfc/rfc9180#section-7.1.4" class="relref">Section 7.1.4</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>.  The point at infinity has no uncompressed
+encoding, so it is never valid.<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<p id="section-3.1-4"><span><a href="https://rfc-editor.org/rfc/rfc9180#section-7.1.4" class="relref">Section 7.1.4</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> also requires checking that the Diffie-Hellman
+result is not the point at infinity.  In this group, that cannot happen: the
+group has prime order, so every valid element has order <code>order</code>, and
+RandomScalar only outputs scalars from 1 to <code>order</code> - 1.  Exp of a valid
+element by such a scalar is therefore never the point at infinity.<a href="#section-3.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="mlkem1024-p521">
+<section id="section-4">
+      <h2 id="name-mlkem1024-p521">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-mlkem1024-p521" class="section-name selfRef">MLKEM1024-P521</a>
+      </h2>
+<p id="section-4-1">This hybrid KEM combines ML-KEM-1024 with P-521 using the CG framework from
+<span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>.  It has the following components:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-2.1">
+          <p id="section-4-2.1.1"><code>Group_T</code>: P-521 (<a href="#group-p521" class="auto internal xref">Section 3</a>)<a href="#section-4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.2">
+          <p id="section-4-2.2.1"><code>KEM_PQ</code>: ML-KEM-1024 <span>[<a href="#FIPS203" class="cite xref">FIPS203</a>]</span>, as instantiated in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span><a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.3">
+          <p id="section-4-2.3.1"><code>PRG</code>: SHAKE256 <span>[<a href="#FIPS202" class="cite xref">FIPS202</a>]</span>, as instantiated in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span><a href="#section-4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.4">
+          <p id="section-4-2.4.1"><code>KDF</code>: SHA3-256 <span>[<a href="#FIPS202" class="cite xref">FIPS202</a>]</span>, as instantiated in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span><a href="#section-4-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.5">
+          <p id="section-4-2.5.1"><code>Label</code>: <code>MLKEM1024-P521</code> (hex: 4d4c4b454d313032342d50353231)<a href="#section-4-2.5.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-4-3">The KEM constants for the resulting hybrid KEM are as follows:<a href="#section-4-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlCompact dlParallel" id="section-4-4">
+        <dt id="section-4-4.1">
+<code>Nseed</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-4.2">
+          <p id="section-4-4.2.1">32<a href="#section-4-4.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-4.3">
+<code>Nek</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-4.4">
+          <p id="section-4-4.4.1">1701<a href="#section-4-4.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-4.5">
+<code>Ndk</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-4.6">
+          <p id="section-4-4.6.1">32<a href="#section-4-4.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-4.7">
+<code>Nct</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-4.8">
+          <p id="section-4-4.8.1">1701<a href="#section-4-4.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-4.9">
+<code>Nss</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-4.10">
+          <p id="section-4-4.10.1">32<a href="#section-4-4.10.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<div id="deterministic-encapsulation">
+<section id="section-4.1">
+        <h3 id="name-deterministic-encapsulation">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-deterministic-encapsulation" class="section-name selfRef">Deterministic Encapsulation</a>
+        </h3>
+<p id="section-4.1-1"><span><a href="https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-hybrid-kems-12#appendix-A" class="relref">Appendix A</a> of [<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span> defines deterministic encapsulation for a hybrid
+KEM when its components support it.  As in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>, ML-KEM-1024 supports it
+with <code>Nrandom = 32</code>, and the P-521 nominal group supports it with
+<code>Nrandom = Nseed = 66</code>.  MLKEM1024-P521 therefore supports deterministic
+encapsulation with <code>Nrandom = 98</code>.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">Deterministic encapsulation is intended for testing only.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-5">
+      <h2 id="name-security-considerations">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-5-1">The security considerations of <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span> and <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> apply.  In
+particular, the CG framework requires that the strong Diffie-Hellman problem is
+hard in the nominal group, that the PQ KEM is IND-CCA secure and C2PRI, and that
+the KDF and PRG meet the requirements stated in <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5-2.1">
+          <p id="section-5-2.1.1">The strong Diffie-Hellman problem is believed to be hard in P-521, as
+discussed in <span>[<a href="#ABH_21" class="cite xref">ABH_21</a>]</span> and <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>.<a href="#section-5-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-5-2.2">
+          <p id="section-5-2.2.1">ML-KEM-1024, SHAKE256, and SHA3-256 are used exactly as in MLKEM1024-P384, and
+the analysis in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> applies to them unchanged.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-5-3">Implementations <span class="bcp14">MUST</span> validate the P-521 part of every encapsulation key and
+ciphertext as described in <a href="#validation" class="auto internal xref">Section 3.1</a>.  Skipping these checks exposes
+implementations to invalid-curve attacks, which can leak the private scalar.<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-4">RandomScalar fails with negligible probability for a uniformly random seed.  An
+implementation <span class="bcp14">MUST NOT</span> use any value derived from a failed RandomScalar invocation.<a href="#section-5-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-6">
+      <h2 id="name-iana-considerations">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-6-1">This document requests that the following value be added to the "Hybrid KEM
+Labels" registry established by <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>:<a href="#section-6-1" class="pilcrow">¶</a></p>
+<span id="name-hybrid-kem-labels"></span><div id="iana-table">
+<table class="center" id="table-1">
+        <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-hybrid-kem-labels" class="selfRef">Hybrid KEM Labels</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Label</th>
+            <th class="text-left" rowspan="1" colspan="1">Fw</th>
+            <th class="text-left" rowspan="1" colspan="1">PQ Component</th>
+            <th class="text-left" rowspan="1" colspan="1">T Component</th>
+            <th class="text-left" rowspan="1" colspan="1">KDF</th>
+            <th class="text-left" rowspan="1" colspan="1">PRG</th>
+            <th class="text-left" rowspan="1" colspan="1">Nseed</th>
+            <th class="text-left" rowspan="1" colspan="1">Nss</th>
+            <th class="text-left" rowspan="1" colspan="1">Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">"MLKEM1024-P521"</td>
+            <td class="text-left" rowspan="1" colspan="1">CG</td>
+            <td class="text-left" rowspan="1" colspan="1">ML-KEM-1024</td>
+            <td class="text-left" rowspan="1" colspan="1">P-521</td>
+            <td class="text-left" rowspan="1" colspan="1">SHA3-256</td>
+            <td class="text-left" rowspan="1" colspan="1">SHAKE-256</td>
+            <td class="text-left" rowspan="1" colspan="1">32</td>
+            <td class="text-left" rowspan="1" colspan="1">32</td>
+            <td class="text-left" rowspan="1" colspan="1">[RFCXXXX]</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-6-3">[ RFC EDITOR: Please replace "XXXX" above with the number assigned to this RFC ]<a href="#section-6-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-7">
+      <h2 id="name-references">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-7.1">
+        <h3 id="name-normative-references">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="CONCRETE">[CONCRETE]</dt>
+        <dd>
+<span class="refAuthor">Connolly, D.</span> and <span class="refAuthor">R. Barnes</span>, <span class="refTitle">"Concrete Hybrid PQ/T Key Encapsulation Mechanisms"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-irtf-cfrg-concrete-hybrid-kems-04</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-concrete-hybrid-kems-04">https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-concrete-hybrid-kems-04</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="FIPS202">[FIPS202]</dt>
+        <dd>
+<span class="refTitle">"SHA-3 standard :: permutation-based hash and extendable-output functions"</span>, <span class="refContent">National Institute of Standards and Technology (U.S.)</span>, <span class="seriesInfo">DOI 10.6028/nist.fips.202</span>, <time datetime="2015" class="refDate">2015</time>, <span>&lt;<a href="https://doi.org/10.6028/nist.fips.202">https://doi.org/10.6028/nist.fips.202</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="FIPS203">[FIPS203]</dt>
+        <dd>
+<span class="refTitle">"Module-lattice-based key-encapsulation mechanism standard"</span>, <span class="refContent">National Institute of Standards and Technology (U.S.)</span>, <span class="seriesInfo">DOI 10.6028/nist.fips.203</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/nist.fips.203">https://doi.org/10.6028/nist.fips.203</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="HYBRID-KEMS">[HYBRID-KEMS]</dt>
+        <dd>
+<span class="refAuthor">Connolly, D.</span>, <span class="refAuthor">Barnes, R.</span>, and <span class="refAuthor">P. Grubbs</span>, <span class="refTitle">"Hybrid PQ/T Key Encapsulation Mechanisms"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-irtf-cfrg-hybrid-kems-12</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-hybrid-kems-12">https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-hybrid-kems-12</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8017">[RFC8017]</dt>
+        <dd>
+<span class="refAuthor">Moriarty, K., Ed.</span>, <span class="refAuthor">Kaliski, B.</span>, <span class="refAuthor">Jonsson, J.</span>, and <span class="refAuthor">A. Rusch</span>, <span class="refTitle">"PKCS #1: RSA Cryptography Specifications Version 2.2"</span>, <span class="seriesInfo">RFC 8017</span>, <span class="seriesInfo">DOI 10.17487/RFC8017</span>, <time datetime="2016-11" class="refDate">November 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8017">https://www.rfc-editor.org/rfc/rfc8017</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SEC1">[SEC1]</dt>
+        <dd>
+<span class="refTitle">"Elliptic Curve Cryptography, Standards for Efficient Cryptography Group, ver. 2"</span>, <time datetime="2009" class="refDate">2009</time>, <span>&lt;<a href="https://secg.org/sec1-v2.pdf">https://secg.org/sec1-v2.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SP800-186">[SP800-186]</dt>
+      <dd>
+<span class="refAuthor">Chen, L.</span>, <span class="refAuthor">Moody, D.</span>, <span class="refAuthor">Regenscheid, A.</span>, <span class="refAuthor">Robinson, A.</span>, and <span class="refAuthor">K. Randall</span>, <span class="refTitle">"Recommendations for Discrete Logarithm-based Cryptography:: Elliptic Curve Domain Parameters"</span>, <span class="refContent">National Institute of Standards and Technology</span>, <span class="seriesInfo">DOI 10.6028/nist.sp.800-186</span>, <time datetime="2023-02" class="refDate">February 2023</time>, <span>&lt;<a href="https://doi.org/10.6028/nist.sp.800-186">https://doi.org/10.6028/nist.sp.800-186</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-7.2">
+        <h3 id="name-informative-references">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="ABH_21">[ABH_21]</dt>
+        <dd>
+<span class="refAuthor">Alwen, J.</span>, <span class="refAuthor">Blanchet, B.</span>, <span class="refAuthor">Hauck, E.</span>, <span class="refAuthor">Kiltz, E.</span>, <span class="refAuthor">Lipp, B.</span>, and <span class="refAuthor">D. Riepel</span>, <span class="refTitle">"Analysing the HPKE Standard"</span>, <time datetime="2021-04" class="refDate">April 2021</time>, <span>&lt;<a href="https://eprint.iacr.org/2020/1499">https://eprint.iacr.org/2020/1499</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="CFRG-DEGRADATION">[CFRG-DEGRADATION]</dt>
+        <dd>
+<span class="refAuthor">CFRG Chairs</span>, <span class="refTitle">"Preparing for classical public-key security degradation: CFRG next steps"</span>, <time datetime="2026-12-18" class="refDate">18 December 2026</time>, <span>&lt;<a href="https://mailarchive.ietf.org/arch/msg/cfrg/i5z1EfUaZzHU6EjZnZrqdhmQz6A">https://mailarchive.ietf.org/arch/msg/cfrg/i5z1EfUaZzHU6EjZnZrqdhmQz6A</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="HPKE-PQ">[HPKE-PQ]</dt>
+        <dd>
+<span class="refAuthor">Barnes, R.</span> and <span class="refAuthor">D. Connolly</span>, <span class="refTitle">"Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-hpke-pq-05</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-hpke-pq-05">https://datatracker.ietf.org/doc/html/draft-ietf-hpke-pq-05</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5915">[RFC5915]</dt>
+        <dd>
+<span class="refAuthor">Turner, S.</span> and <span class="refAuthor">D. Brown</span>, <span class="refTitle">"Elliptic Curve Private Key Structure"</span>, <span class="seriesInfo">RFC 5915</span>, <span class="seriesInfo">DOI 10.17487/RFC5915</span>, <time datetime="2010-06" class="refDate">June 2010</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5915">https://www.rfc-editor.org/rfc/rfc5915</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9180">[RFC9180]</dt>
+      <dd>
+<span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Bhargavan, K.</span>, <span class="refAuthor">Lipp, B.</span>, and <span class="refAuthor">C. Wood</span>, <span class="refTitle">"Hybrid Public Key Encryption"</span>, <span class="seriesInfo">RFC 9180</span>, <span class="seriesInfo">DOI 10.17487/RFC9180</span>, <time datetime="2022-02" class="refDate">February 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9180">https://www.rfc-editor.org/rfc/rfc9180</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="test-vectors">
+<section id="appendix-A">
+      <h2 id="name-test-vectors">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-test-vectors" class="section-name selfRef">Test Vectors</a>
+      </h2>
+<p id="appendix-A-1">This section provides test vectors for MLKEM1024-P521, for the P-521
+RandomScalar function, and for P-521 element validation.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<p id="appendix-A-2">Each MLKEM1024-P521 test vector represents a single key generation followed by
+an encapsulation.  The fields are as follows:<a href="#appendix-A-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-A-3.1">
+          <p id="appendix-A-3.1.1"><code>seed</code> - the seed used for deterministic key generation<a href="#appendix-A-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.2">
+          <p id="appendix-A-3.2.1"><code>randomness</code> - the randomness used for deterministic encapsulation<a href="#appendix-A-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.3">
+          <p id="appendix-A-3.3.1"><code>encapsulation_key</code> - the derived encapsulation key<a href="#appendix-A-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.4">
+          <p id="appendix-A-3.4.1"><code>decapsulation_key</code> - the derived decapsulation key<a href="#appendix-A-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.5">
+          <p id="appendix-A-3.5.1"><code>decapsulation_key_pq</code> - the 64-byte ML-KEM-1024 seed (d || z) derived from
+<code>seed</code><a href="#appendix-A-3.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.6">
+          <p id="appendix-A-3.6.1"><code>decapsulation_key_t</code> - the P-521 private scalar derived from <code>seed</code>, as a
+66-byte big-endian integer, which is the same format as the <code>privateKey</code>
+value in <span>[<a href="#RFC5915" class="cite xref">RFC5915</a>]</span><a href="#appendix-A-3.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.7">
+          <p id="appendix-A-3.7.1"><code>ciphertext</code> - the ciphertext produced by the encapsulation<a href="#appendix-A-3.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-A-3.8">
+          <p id="appendix-A-3.8.1"><code>shared_secret</code> - the shared secret produced by the encapsulation<a href="#appendix-A-3.8.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-A-4">The <code>encapsulation_key</code> and <code>ciphertext</code> fields are the concatenations, in
+(PQ, T) order, called for in <span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span>.  The <code>seed</code> and <code>randomness</code>
+values are pseudorandom rather than repeated bytes, so that errors such as an
+incorrect split between the PQ and traditional randomness are detected.  In
+each test vector, the first byte of at least one of the two P-521 seeds has
+some of its top seven bits set, so that an implementation that omits the
+RandomScalar bitmask fails.<a href="#appendix-A-4" class="pilcrow">¶</a></p>
+<p id="appendix-A-5">Each RandomScalar test vector gives a 66-byte <code>seed</code> and either the resulting
+<code>scalar</code> or an indication that RandomScalar must fail.<a href="#appendix-A-5" class="pilcrow">¶</a></p>
+<p id="appendix-A-6">Each invalid element test vector gives an <code>element</code> that is not valid as
+described in <a href="#validation" class="auto internal xref">Section 3.1</a>, so Exp <span class="bcp14">MUST</span> fail on it for any scalar.  Some of
+these are accepted by general-purpose point decoders: the single byte 0x00 is
+the <span>[<a href="#SEC1" class="cite xref">SEC1</a>]</span> encoding of the point at infinity, the compressed form is also
+defined in <span>[<a href="#SEC1" class="cite xref">SEC1</a>]</span>, and some decoders also accept a third, "hybrid", form.
+The vectors use a pseudorandom point rather than the generator.<a href="#appendix-A-6" class="pilcrow">¶</a></p>
+<div id="mlkem1024-p521-test-vectors">
+<section id="appendix-A.1">
+        <h3 id="name-mlkem1024-p521-test-vectors">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-mlkem1024-p521-test-vectors" class="section-name selfRef">MLKEM1024-P521 Test Vectors</a>
+        </h3>
+<div class="alignLeft art-text artwork" id="appendix-A.1-1">
+<pre>
+seed = e8487ba115cff037d6b014b1f10cd8f429553d62d6a72bbac6d9e38c0
+       c6d478e
+randomness = 5afdfacbde5cd3b5f88ae3257c3e7954ad2f5e0f42f1d0e38c2
+             7bee010feee65c16035ef7456d32453ac38413876d75bc3f56c
+             d809a3e21cdcbec6efe60ee98e75b72382e31b45435636b3d5a
+             a35324d4bb0673886b1321b80326309c682e3ebdce3
+encapsulation_key = 2bb6a8c7a9a9c0678d9434813df64d33ec34773431d7
+                    781bd4d066a762b670871056bb624e9c972fdc926a37
+                    7b2bb0cdb22ac67be78337572965fb4dbc175a5ca090
+                    d510951ca13f49f0788034702bf4085b2b06e5164698
+                    424a8b95acdcb150f0110c764c51470294bc286c4e16
+                    1217d6c1ccb346d4e5c2fd684f28ac7027b0a920e996
+                    d70b95e5f2ab221a3049431f84174ef919bb30d20482
+                    872f90c60664219c3f4b8463bb45c2b7777a39230372
+                    1594392583fab887a794e7905810a13f9a008fbe5060
+                    1de25bd79a98cfeccb051a7768c53df0a70797404707
+                    73c14f096151d95504e6c43f6448e577b533f9859bec
+                    c21ec3aee7c2b7344689c395831ec1a245386fa7ab21
+                    dba70c2467322cea1bb7d9a5f10778a4a0a2403b94fc
+                    574f35353ad60439f8359b62a35c7f8b1d9e31bee180
+                    4be5c203be52774fe8bd90d31bfc3a7980f87e5839b0
+                    a6c70c94884b989c1674c02697f516a850b5c346696a
+                    25a55796604290c2d603758b8006903bab081084f441
+                    c9a8db48e4844f3a7a350e71386f963ec9d108a6619b
+                    42c5b56f295b1f128d004ba9abfc93ccd8ad7a6035a6
+                    b11003695e9fa137727028a150c573653bfb6cceec67
+                    3d2f21ba865c70951153931a4d22e26a1bba293818a3
+                    9b42199fd459f6c698873123eff6b2e186a200705854
+                    ab807bdca19aa7319f5880b2f35676f51c2ec4067c17
+                    b515c8270987820d9c19487a2bb763c861aa45e80298
+                    0701339a66b0228b366a3a736f7c310e245f31831183
+                    048eb152737c723bc0c811376601ef21a0e3488f7bf4
+                    c51b14a865106384ca5b7c97ba82f796171370898158
+                    9e028d9d208f3fe35f8ef09687085105a42b67b13adb
+                    46629389c439b81a7f507a346b9ae4789dde4273283a
+                    6b80488affd4c5c5c79938a81e790769262765f0d420
+                    3f73cf23531fc8276010da7443322d3fd0968fbc4721
+                    a114e2aa28c1fa7a42925edd6a96becb8dbe5b245335
+                    a75ff5011dd81b78134ed8049f9cba1947918f28f58c
+                    6b5cac4490633617cca98a22e2545f8df62a542136e2
+                    a0ac37d917abcb107577ba093587ba656bfddc701aa2
+                    ab929470d5b7858831492b01ce9eec3681e55ff096c1
+                    7be7ab48e0cddab9a0f939488f3b59a1545454860503
+                    e191d99910a585c2c50a38d540aec5aa38616a840ec7
+                    c7bd905e56eac117e066978c976f46243c2338c41a9a
+                    3277362bf00998ba94181478ea63033c30a005950ca7
+                    a42b9969894e61cb5901964956b287bcb550e78e71f2
+                    4d85835303d01f04b12eb7d3c5ebfb153e1a33a19b8b
+                    4879818e9c0e06b2b9c51042a39772ac477f4f1c437c
+                    320b59fabefec268870779a206b432f6a6467296c449
+                    63deb3ce01d90e70c322c8c8b021727765030517a947
+                    1652be859276daa25813412609295198eb67b7349818
+                    49c506baccbe0775e4644242968fb184a0c41041f289
+                    7a45a41df40b425c50484e9787b63556373b1d289c21
+                    c6b0ac456b120dca8941b6c5facc373c462ba8c900ef
+                    9936a632ccd1b4bdbf1aa54ad5854f5992fc3c53ab76
+                    01b0dc179d432b27758c2e60c9daa412eb51b300b168
+                    e95237bbd7b028aa0484fb232967bc75c6913ed95f0d
+                    f5a95ce7cd94008305ab18cb46821cd630e37b5c21cb
+                    a6b6a209fa05bd368c9d0bb1cb9546550d5c04cc3003
+                    34e73247a0303884573bf88cca40623a745c6e0b66c6
+                    295d22ecb7af4399d2220582349eada048409a0f4781
+                    94eef4792e01cf29a51d4f12248a95ca20c940452440
+                    6bf26e9189ab9075ad50932937646f25592bb0f29875
+                    8016ddc359faf7a6bcd1764f3ca2c7f793e9663bf2c9
+                    bf363a43635b223f9591e9883f96ab15003197f8a671
+                    23e2380cc6af3e5a8d4ad59bc6e907714061f4fbca88
+                    242c83481014447c5682673b864d7886337b614767e3
+                    986bc819e3e105ea53825ff8bf6773b1c095c0a53ab2
+                    3c258a9763c99d222d860c427129cd7f0b2b597105a1
+                    16173a1cb299f47890073c0d5a3aa4118911ec76c422
+                    0e7ba92b713136db10bb1e59afc7683922da283b2531
+                    b8649c214c855700b8b53a90a9f5653c0289b3065811
+                    20ba617b6883279c5ab1c4b145c2207440d76b37e762
+                    aa1fc67034b79daba38676bc1a1a861105e3aa070999
+                    abc453eb56a350d200fd3c4c0c120641725937c3363c
+                    f747454998acd592fb03a80d240f02346e9db808e5a9
+                    7dab7a5f0a410400eca9de79bda9f81ac57ccc4a62ed
+                    101b4efc7012c0716593eeb5cee793130a6d3cccc948
+                    d3a9ad9aee26030b4570c6ae41585b34b9aec023f1aa
+                    c7a5d160a5f550004fe728696edf2cf7d5172a4f0308
+                    bd079bdc67036d0041ff795c54770ee8c62fba080d93
+                    5331f887dd90f6a3b0cf348efa88b1807d2a42b486eb
+                    5eb532006b0154
+decapsulation_key = e8487ba115cff037d6b014b1f10cd8f429553d62d6a7
+                    2bbac6d9e38c0c6d478e
+decapsulation_key_pq = a6608619c2492a7044fa9b96106d4959817a7a8f5
+                       8f8fe7666b41f7028db0dff461e128d48919e5406
+                       a4d7305bb88fc701bdfc4673024ad2ee323012ca7
+                       34558
+decapsulation_key_t = 002aca9832a2eadfd523dcac790546075211446fec
+                      719491df143be660e22a3cfb8aceebcf6710e4c083
+                      b71d243524f1fc423cef862cdcb7c5f11254530bb8
+                      78b3d4
+ciphertext = ff7713db97a742bfd7677f957a41f819ae179acce97d9152d54
+             e258fad74fc80c85d4304b79cc8fb01970f40f6a98d91f05b34
+             a09542dd3eacd5d7a93161509a2311c6a4aa6014432e2144bca
+             c5d811970b7eb28a29b60cc2b965be65cb6fab4ea44386447dd
+             a58ac8edd024f64ab28df4f10dc4884a4b2fe740e4b9123a117
+             3da854816d10c0246e37af4628a809e6a093f2cebbfdd9eb946
+             27503de98e05c913a3787ad65ff6e111dfe1f831035758d9e1e
+             4894e56d17e370a4d514f37f520663d091caa7f6534ef587f75
+             3d7ba6bc9a5a1b94fe4acaa1dfeebb8861b72788ebf7644ecca
+             33b62187b99a6d2d283cf5eb736c43fbb279295cc2f356d25f1
+             43c5382fbd0368a81d1fd022336289e5f88e3a2de01c4f63618
+             625c2f0dd228cd2e60554776a2025f02dc958595c5d337658c0
+             eaa8a9686e0407bfa9372c148bb84c2f4fad4771e924d62db00
+             8f56d9636dc3eb1b7a654bf946a6c36bf54be6119668853c750
+             0acd76c281e97dd3d610b501ac03a92769a475aa71f522b27da
+             98033823738011ed22d076f71c0f2898e7aad1afcc95ab01588
+             7748aeb1deb35ba32ec5b29c428c695c4e309f08613f1c58d81
+             240c82ca7c2ea0a7caa4f76adbfe5bf469e5175617af9d2aa2e
+             59b400cf68c46c100668517cb925e14c28729025a107fd017c0
+             6c22e8dd58823caffe4168c88ef5b1c5947c18d2eabe1c8c3fd
+             80e7dc187151a3d130a4f61db4a5389c26a0d0a86d83cc5ca09
+             6c19a3963c4e2a5c3cee57392688abdd78187855baecdc5d41d
+             46301ae014b30342bf9bcb4beddc88bb85de45151fc789d7937
+             9378b4df67482a105efd4785bbe5b1ca5311f6ad4ca7dc80c0e
+             6d0a573549972cd93ace67f9fe4c058abfcab8c127c022c01bc
+             2508e7a0e6c0abb976e90802b9d9fb9335cc1abb64e0f2471f7
+             9031eb7211ee526d8a365961340b9c551a58f2419505c58f502
+             c8421cce7d8ed9ba285472e1d66ea02a548480c8ffe04cd89e4
+             16e2d722a7ab03019bdf32a43aaaef051cc1d8575c580d58622
+             5b9217889080c7bbd06c7fac55b21c2ab31425ca7cbfd97e461
+             952a5323f3bdd29e4b9b07c9354e4a7da5d9fec210769b31275
+             8580f7889eecc87556c92a6145984db786b1d68a79f7b96063c
+             038258f33089335c1db6d64bb3f63ae72173481fffd6237b026
+             dbe68677b3bed025c3723d8da299ddba5ca1d78b3f618f36bcf
+             5f3af82f2ab001aab3d0620fbf8234777a3353bcf2e9fca643a
+             61836a727252ad403b16654f92d4049702f9f56e34b19b8e858
+             32ae7a140e8b17273c4fae63cb881b5afc2487c0f5911bf9cfd
+             3144f714e005631d48b4251199ec2612a331b68dfbf6f0c9b34
+             6321745420e55cbbd74417914e1611f31052161976b4e60cf8b
+             c8f6a2a14351806aedabf428a8df05b3a99e313515997844eef
+             b44776cd383303b13a5ffe674dd96de9a79c14f7cd1f09210fb
+             de8d394e0f826efe2afc991d8e52e094e66f27a8788c83d1551
+             e8d1416797e516d6963f75490eb10e9ee17f581d45d188bddf3
+             47801337a0ccdc371da56538e0494c00f3c7263d2218da986ec
+             5916736590f57816939bd53f5b1eb32ff041821711776f294a2
+             c097e0c350d49047d9aaac3839f65a29cf7e0049f738493ac06
+             08edaa20d128a1baea7c63bd3626e6193cb6f6c298f14e3c669
+             7bc9336742b057697fefb9787e72fd3512467e694410c2cd155
+             6927bd4c16e4d8aa82517d8bdceef982be9701355b4a33ecc7d
+             e94cb0a636faaf6457786f06713621640c3982e871881755a9f
+             21edb6e56217372c6450df40dc614d7b14e704fbdf0ef2232df
+             bf288cb0bd449d14f4de2f81eb7694ddb19260a004c33d2fbb7
+             3a0bc0cbec048fd3f96f1e071f3e853490355ff6bb0681c89fc
+             67d1906130b22ea8e84b62e1186d262048e9525648c81b6ec59
+             2b1cc77c1929406bf7b1bcded8f7fe7e480651643564b0c594d
+             22b3192ef88826762c3bc9149a3594ba6362c529b48402c31bc
+             c3c4842071d6045d8066df50bacb4e8830adc3ba122ff765c51
+             08f7fc124dd56fc788ce249e22bb72400d8028282878b70695b
+             c2e28bab3ef2e37f53b87c078d4671213055cb9ea44cb557a03
+             ccec62b3830ef9d29b6117e43850a9a065cda7dd1c7ab8e3d5a
+             c6c90f8054c3f5ec6a67d156a691278555b137da75300aa5154
+             ff5a99da74fe53e65b42fa8fb04013458454b62057ee6c5e478
+             734e2c1f13d747df6389169640225feb44023313528989c02ba
+             48f052cef458da7f8160ead1c1abc8e884d937cd539f4674ee4
+             9b9f5a01a1347e991ba054df52fa7b317bd9d496249e49f6a06
+             04f18af95e5360ea6d71ffe7462a23a6fbad112ea9e36651d20
+             766c1dfe01eb379000615449f808f50cf145
+shared_secret = 78c8de0f59c876faba74416e54e1612a46be83b80473ca71
+                5fbb0d36733b3924
+</pre><a href="#appendix-A.1-1" class="pilcrow">¶</a>
+</div>
+<div class="alignLeft art-text artwork" id="appendix-A.1-2">
+<pre>
+seed = 42ca65c19b8ab5eeebb4e98bcd5c9f9b4e70b7156ddae427ab20ef715
+       079ccdc
+randomness = d7a6659deea88e7d2f41d721aaa412687d0120c12144ba184ed
+             1ced80074dfa967d049af58d3a3c8ee1784b660dd99d52d87f2
+             83df6a3b7cae2152ee528419d83c068cc631963324e1fc9c620
+             0a753ae5fd86b893cbff21145cb759d6e11d99a3902
+encapsulation_key = 2f689b59f52f479354851c59be310b15388358329bd2
+                    19b8baec9e2b313885a923feda2fa5da2219a15c86b2
+                    a4ed02d0a27857f1317bf438c4f287b08142c4bd4748
+                    bbc7326cc587a4572e31c1a4b9d13cf94718d0ea783e
+                    269d5d250a65d7ce54794ac6c035a9a26c4b614b4c50
+                    cb9bc893eb6352084537762bc3a9539bc0b75689143f
+                    761bac7da176b7732590560af67772cb4aa3562b5f1a
+                    ecb3387a9a877a1cedfcb5b429228d769bf2f3ca4d1a
+                    c70bf229ba6c7d9234af3f76046a96579cc7b138ec41
+                    572b238c5041b54c0bebac035257acbe48412372bccd
+                    2705d546b78ab5751742953db99f85ab3b7f89cc07fc
+                    3403a1338906ae8c9c502a6471b63a62a49c90d4f9c9
+                    fdd9b3e17b201c2c4190374b2168136ba961bf0ba07d
+                    203358f3ac05e858d2271ba0f0aa623b0823a921eeab
+                    c87efb59f344a057a20d76cc1cb422749af19fd1e9b3
+                    ca0c9d6ad4cdc4361ffb8b0ab07470ef7a3ecff6cb3b
+                    a8cb50a901f7e035ad03cbb9c53c40162fccb8b600d3
+                    499be77dd4d26004b0534c69722696bdffbb1e4bb249
+                    db24b650202f9ae43ac63a370b499b2e4240ce9acfbf
+                    0593a1b71fb7f309f999ab3753275453578ca0a5938b
+                    b58618ac4dc521467994a938689f05b0de9499136068
+                    2c6c31f2d404df73a9292c636ceb6a2c0c7e824163c2
+                    ac479118c5076021ebb326dc7571c58c64f2a602a70b
+                    bb41b7a862c045006334d5241dc1b852ac05bc5c751d
+                    42041a694a1a542331318a45eb619c51b43d7681b071
+                    179ffd0844dd354551f763ba29be5b0a72bbcc427140
+                    1942b3c9372a2dc2692d96c42a9792a44d06cb42e493
+                    2fb8b534200344a465fa515687b537c6cb21b9b035f2
+                    536af2c925f099b7c2c1b78593971d6823d30a3f76a6
+                    62fcd61c87d5591df68af0f68299bb4f0a490a7f6c12
+                    e50113bf099d53f083aa979b6c905f392094d8bba0b2
+                    d001d5c0179b43a8b7a263c214b1e6407ded01373075
+                    4668ba78d4555ed46b01da3ab0eeac827fdb70ab4134
+                    deb334b8bc9b30d2128aa6366c4193d9d12ff529b8ec
+                    c30bf2f854a32c16f0acbe567b2c2e1b303b853adf7a
+                    06fe78149c241ddc6592af7acb21e744ed267bf0d103
+                    f514670e5ab3d2d35d3fb810f60b0a34dc9d5087a5e1
+                    fa632ad53b75a403619b10aa06923e17030f85616b7a
+                    69b672cb7b62a6893c3d14619ec641c600396a084c0e
+                    879b19151cba2a40537d534534ea20b9e98455f54ea8
+                    b51c757c29bc2071c9794b210880413caff344678c91
+                    46e361b5577217c06c1126895be3d27d1a0b648fe061
+                    08406e58974efcc4a2f6e236f7fc3cef02c020b2bd85
+                    640609b0c7124973f5279e6746c25161a669997f0261
+                    0da639751d44084159360d1b093be04cd1640fc2d5a7
+                    e6502ac76730ae0713747340e7422074452697f6ad07
+                    bc32c479013ba4478e332101a050d290690a75c92ba7
+                    b95342817727c83a51b16e58abf8d9744b16c30620c0
+                    919086a1b066c4c98cfb5b65e4059b6498b619d30b49
+                    3b37ecf366339b9f64a5919f07bbe937bcf48909fc27
+                    b143209d2178cdec26a7a4bb87bb8c9f78e28a01645d
+                    422355bf19b4c27bb3260a2980c8c3e42c97e19687d7
+                    d73561e7776ee5ca9731681329a582d39bf9004a64d5
+                    16e96938aa711d476027b435c78fbcb5769a198f629e
+                    7c8879523883f0410cfac221fea94c932132b015ced3
+                    c79cf84a40a469a7a486a2078a81d2bc35e1c705559b
+                    c809f70a97a404efb7c717da44aa27c5a4a16e8f15c4
+                    489ca0747c6107c667be665d7f379d3925381e2cb341
+                    e4215915b2c7a6b308d494af8a88a441be080c7cadeb
+                    0d7094bc586aba1b383af387a9da251ada2946723813
+                    7e702e740804480b7bf19700dfa92fc5bb5a5db56919
+                    2c0c5eb82d877ca98a0b80457c8834086f94d80c6d08
+                    54a8119e64167065c6486337bae2486366200437ebbd
+                    40c64062514430a46daec5896959ac290469d1501d94
+                    13406abb9d204199db6563d8f52146b753c16105b552
+                    584ba686f3f58055aa8ad01a42520151a0b581764977
+                    49882ae3b45df2c989fcc2bb22d5a23b702726e574d0
+                    34b2339213ea1c017be183c4139a18b12fd3c2729335
+                    2022b83fae33109670c7f89920ff242d38b769e155b7
+                    21673116345d25655fa411317641462b6a083e6585bc
+                    76aadeb5283d0550073646a1dc12935ea14650dfd23c
+                    6ae1bc9ef407040004fc4a6352927c9501d907f12025
+                    34ce70134f5f0a3a3793a8b6c46e3c9c33ba62d2ae43
+                    d421ac178e4f414987c5073633c1e630c01e9d3aad6a
+                    4b782dc9ea1aa1019ebe8e4d4b1b5f1b17c3a4d11789
+                    90c424cb94cd73b0929389c9d8f69be3bef9313dbcad
+                    b659679e5bec5771d6d3f69f1f7ca05e69c51b05e57e
+                    2dcc39edd28445
+decapsulation_key = 42ca65c19b8ab5eeebb4e98bcd5c9f9b4e70b7156dda
+                    e427ab20ef715079ccdc
+decapsulation_key_pq = 4be620f34bd6e9d506d0693cf0cce7a2a0bcbe8e8
+                       b01db7392308fdba6d9fb0eb9c5c508ac0840c154
+                       0c9a69292f1d10234b8ee800eec857139c3ba072e
+                       5b062
+decapsulation_key_t = 004875170b93fbd825b00c7b49c49ff73d12164907
+                      f84bf3ff5abe51fca4830de2e498a6eabec4e55d38
+                      961304b43fb2aa4ee03ada6ded4fb140fa83d36eae
+                      18b384
+ciphertext = 5718a108b0d54e18f26224cac165a55857ceb6b6bb1fa75f1e5
+             1d0d68614c825b0bb920d365a4751816a8d49f2ae97becbc85c
+             b43dbada9cf3b0705450a6f80e42d80935ecfe76ed721ccbaba
+             94189ecb48c9fcc93facbf3705279de9b7aacb0fe06f5e2daac
+             acc8fbb19a68d6f77635603ba52e2d70fbd807135672e68b589
+             c48a8c78620e47f20cb98933b7411c21b2cc9d8f4e95eb97df2
+             091842ecae88e59bbe55a8a7fcada4ac9240f2770ec1f087c8b
+             14c823e07222aa5ddd3b37be9fb83d747716319a9e4f02b30ee
+             93ab3c453c8527d5352a430587e3594908fc881476d2197ca8d
+             ecdb0d9e2a6d20cfe81623467e3ae7bec5584fafe18a648f712
+             fd824122374c280227e502d49af1b56b1663295e8d18df35e26
+             07822695ea414228105d433bc6917afb85ef1a0be68cf4573b2
+             f2e4a44164c1ab6b75cc728444e7a3a33011abba22a85c28af3
+             ad1026e263d01aca61d4f8fc7a193eddb409edff2ed3202da6a
+             8fd0b8da50851616a3785557210e533f9c0d080b2e13c0df992
+             0094a0eb802d9e5f499f8d97426e99059123eb546bcc9820645
+             af98004619bd8f5ce960fa8a33cc8e90e9f461496cb50395a3e
+             86acdc8aae3a72570866d704ffcb18c451929e859c465c34908
+             e3e78430d296ab0516547826886bc02a5623cdfd9bdc8f75b17
+             977e916a0e68454589ec52858fe7453e5bd417dc9bb5393be84
+             9c695d27b05794f19357526e628dde400ccc95fb198b322a88b
+             4dbef338644e6edd8c38c52a10f01131e3b33d86f51c3243952
+             5d8e0360bbf68b7cc2e38c0f1f22bccc43605006e7b4ccbfa97
+             70ca140d24a0ea9fbfd072563b74244acfc9c89e4b82c31c3e1
+             43a07738d25de433316fea95a800b95b9bad9ade466d7a7766c
+             5892cb0e206077324adb8c9672aa6417cff2864a12eceaceea2
+             7092beae1a9c66e501f422194cd920d8e97e30e87e38fc7dac4
+             227844999b9bfab996447e87bbf2cfe24518e216d889e3c6cae
+             74d463ccaf2c8c3c022180d98a2318095f89ca21fed6a20d2c9
+             7ac67d934d94f98dba9e6683d1577935f4be5dcd59c4173a584
+             808bf12192f50ed4be1e5da53ec16d61182b8e5505615bba94f
+             56be8613cbf7035941e0ea170e6eb98077c2eb3bf431982bdd1
+             9282bf4876c03cd4de2a42e98f06d26662679b22d259fbb3f32
+             63793166b868da8caa6419b2e6de5f476862433932da6d26123
+             a7837d4b5e2c188bc978e1e70ddf163c965311054523e35b4f6
+             f3409fc58755019f21bd94cf22e05bdf164722022a7af13f252
+             0c6ec7f9f8d121361734bbde293058e59897e8b6c2b25a5b3f8
+             00d6389048b1bd4931fbb2ae9ec8f6aaae12cc97ee075497030
+             e4be5fc92b2c68bb0f88e530abeb171974e56f7559e84344657
+             cf471ace483f1001382be63477e1ecf70b4f2a04ce28b8103b8
+             7a48dc47cca8afd6ae5b3bb898125adcb5d2e059a7b12b0f30c
+             18d72b479a09cfbb044f487766f639484c54381dfe3161da2fd
+             d88207b716cd14ab3420e949438ef3c830b76ac4dbc3fbb5292
+             ecbc9940e9ff95bee9ff222fe9c09bd0f077f5a1b5c19d14817
+             564fad3a7561fc6877bb57040abcbc79a3858b514db2ef4eee4
+             b3a31c582f2ce87fa5ec46423f6c4d6670fd41f0f3d3ab7ea9b
+             f537ccb59481aee6c10c1c72b41e7e8a0fe03d565b2ba376a33
+             fb2161f23a4f33e4508aaa9b626ffefd1c9b4452c8b355d8c04
+             03e757baa59b3883b27a7d40bdd38d83f81b61f776ead694a17
+             7e4e43f243b25a3ddb5b32131418d34bb768a0701c51b40a2d4
+             e9933c3b9bc48533da08ada5c5905392514b200e8fa25bfa723
+             3741598f0613728ecdbc36391054845cfff26a4c5aaad31ce9a
+             2bd9d80b25f0fb695a7fad74b46aa6c93fe7d87b92da3b8336b
+             362ff80b0bd95f09821a3eb15be0a427bd6d87473cac70c9eea
+             8a8f4727c5c06ecfe9b26fe9aa981bdd309f876ceb58a5c6235
+             d0cce71a8501bcb54362f90c7ccd7afa97fba2fae41a3c153a9
+             dae8a54446483823dd308bc2a015d3dbd9eaffd769885852b2e
+             a729a5324fe6aef1b53ea54ed850fd07fdb3fc147e3eeca70ad
+             41cd9faadc39a04d3a6a169758434dbe0cf9bd1a8f0915e19d7
+             09d0028c76a4a359f47be2908940e12f4a17b2ebf8dc67e4e96
+             59624f19be0765cfd920f9458ee9338c603b093d56438559da8
+             cb3f7512cb7b1b962c0d0810604014a04b7738312245abb87eb
+             0cc070dceae9c77dfb3e1ef7b0befcf2cc253d5a8aacbbe6855
+             5cc3b219699d265c52e6db18642a50c3a3c24a2955090678561
+             f0f28c00dc82e81a6ae1be7358dbccf14e31e0ffaf65a47e9e7
+             38fb35c1e28099022d4096dc6a68816380e21f2a9866f460246
+             bfb68e7e5efcdc7a4aa772608b56ae253298
+shared_secret = 5b098d3a3f4fc88c4527697f3e75164b02c88a077a6328cb
+                0ab85cd39e663759
+</pre><a href="#appendix-A.1-2" class="pilcrow">¶</a>
+</div>
+<div class="alignLeft art-text artwork" id="appendix-A.1-3">
+<pre>
+seed = 0a57485840695eb8cdb802b34845618e00db3072f472e647742cd1471
+       1016990
+randomness = 00416fa91d2129389d776a885707a6789917c35d88d7d3595f7
+             3c2e20384b2457b2d3f3b39764c92ce44eba27ef134ae891363
+             f473ba6e6a901cdd113acd3b2763ca9c2506cb46a8edb56380f
+             456b40af6417f5a1a14fbd43990cbc944f121df1b52
+encapsulation_key = a2960a0f34623790be66a129fb0618020763ecb9c106
+                    10ab8959452e3a502e115fee7a05816bc9e915cd8a84
+                    a0c57761ac71bfb7d63618b8817e00040fe8b5877c68
+                    9fb9cb7f5077d07543257bb162c9b83fe73564551920
+                    a771b330816c2a65ef5ab74fe20becb6ab0c862fddc5
+                    173554881292abbf6780fb4281861a0d6b0524eaaa42
+                    ebb94c280a09e22043be5322b36b95e183528745013a
+                    f9379efc7e62e58669639eea10aad5604fec3b547c50
+                    54bf73ae47f94aa16618b9458ab467cf57a6aa425a6d
+                    87949f39a3744cec0dcd73938fbcbc265215e88a902e
+                    44b17d8cb222092cb4b6c1f10575aab339cac6b90d04
+                    2887b78defd47fe154bd24453f5dbc9d80f6b9f97029
+                    ce8002bac8ce794a07ad86767ee2abb6194cbd646604
+                    42551c72bb0cd727b2e3b92d898558738697432c9698
+                    bd3ebb7f609c2c791289fc667388772ebbc8200afac9
+                    fa12bd76b67c04e89eb276332ebb33cfb0414a9b2920
+                    31c13c528f4bc3a3a9770ed52b7a62b4136ab66cfda1
+                    7275e5372e959a4853703de602d1584e94b6aa778b34
+                    23134d71f20674b9ab27e065fc9898bd24583f9691dc
+                    247960a67358f6cbc0dbbd7bec39e5b09a4c24934021
+                    7758645d394aaaeaa58cdf370ff726c9ddc410a1d257
+                    b27187ddacb78c07579c4803970a36b20923c0c3069b
+                    d38e6412348f381f82574f38727f69c6ad63479bb857
+                    2ff7796e2ea71e306300ee563b2b046857a89beb7872
+                    d6079260511257f616095997aaf88c7af13839648e1e
+                    ac8b6f3962937ac098d4266d9ba9b0da8daed8849d87
+                    1cd4855f37b47f8e487bc5c71ea4dc6f31e4877627c1
+                    4cc43d7b09c66f9071b310599254c46418937790a532
+                    8c766ce280d249caf40c8754352fbc8b3845d70dd25a
+                    63c1077d617b14b81ab91b9bc519ac8632da19aa8860
+                    b13ccd1ba0c540664fa7e5cd4540b43a6975c04c4f34
+                    5b2471b719ee73ac978414e6436c7fe28586a6388a24
+                    b956ab356df161193a27cf1723f5f3bbab7936086423
+                    ec715577215ce4b3a22b559058158ff7fc1838840023
+                    1bb07fa011e80bcd917c59a9098bdb3b1fb27290e154
+                    a146a9152ff3a7d65ac68de5865aeab31505043ac11d
+                    06d8259f501a080a78f4f44a223431f8fb4223097ecf
+                    fb27c3199e0914a24f113f6c1ab3238081acbc16484c
+                    9446fc1f7b1102029b158b15cb076cc62ecc161e65a0
+                    68658a75ea2da0617620824f52c33778c8747b34a453
+                    9c10fcc10bf88a221e9c5add6a04b3ca0c440348ccbb
+                    70261a31cd73026a2151cc1a8fffc609a7ab41cc0b25
+                    aa93192e7a543e58641550105d0316e6da4584ec86c8
+                    e8b476c56647b6459de29a7acb99813c6c74656ec131
+                    8dda363133d43adb351990f4c2c1488c134734d5c214
+                    af610f32098d9e8a9f979b8cab381e4e3315c25a8ed5
+                    2196a50881bc646eb6917a6984640c97ad30575537c2
+                    cceb3101407a6c88aabecdfc25b2a658c99ac971d5cd
+                    8cf5045918c40b887f2bc74b730b1136aa2b1f598479
+                    310130b08ca53c694541241d4b1ee4e9a8c8a178a4c9
+                    418838935e873faa6c0a147c74d6e9ac3054c0c3ec0b
+                    0ed3583c4a0927632a6361538ed86006d1bcbbe89b22
+                    303564d93e28e488ca67cd8ba3711137390826bbdec3
+                    2d07041fe8835593d3a91a99b2fae6365954105118b7
+                    791293411bb185eb6bf863c09351a56b096cea911cc1
+                    68cf5ddc25dd8b95929cc45cf6a22fe955f4489ea3f1
+                    75877cab15440586ba6ade0bab4a8b3abf4a75294159
+                    c6ac6baf8a749bd2a4981a8c29d21c3c52c0cb709873
+                    9c6ae871748ea6b0da68b0bb389604e56d42352d708a
+                    1d098c32666b80f3999b4c058b4633ace28597fa1c99
+                    7fd37fa99085a6036f17b5c35db756ad0006f1f4120e
+                    d45b0662cafbd61005bc0b690bc4d1d80bce419dc9e7
+                    bf166aaf80a91d1f948e192554a369c318f19d811302
+                    577996bd907edb85c2f4f6ae20a61c5202a1373b598b
+                    88605184962fb9c50cbb1b46806fc7462613fb8322b9
+                    b7aa472da85c99c54c72655232680c7095dc53c11723
+                    dd7b9bc2c89341a5a0b75822b863a9ae300b57c45e6f
+                    75ceea9735503300226a89f41162239ac834b412b4c6
+                    2f35357e91b30935e325c4597064a1982e96af8217aa
+                    1a808185b75fc66c0148f54282594460532d441468c0
+                    35ec8e24c6adb87b0d12231eaa57473a1b68668cdcc3
+                    5b4cfe02ecb50400477c6699902d48e4e6e1ab3ac76b
+                    b16d6e5e2b1099086e606edb496c6506343a84aab151
+                    721cc8ef31e457138fee8babab1b2a703975c2f2c440
+                    eb9e4b340ad89e011e32e83ba06738ada2e3fb262bf8
+                    961576034d2e70c44771b96c6f29fe7352b6f2207962
+                    fb827384849c6de3421c1e1cdc905e72a70062713f61
+                    905fa83fe17914
+decapsulation_key = 0a57485840695eb8cdb802b34845618e00db3072f472
+                    e647742cd14711016990
+decapsulation_key_pq = d5133e558704be48abf0e4f05b4cb2064e1a5c06e
+                       fbbcf6190e7596cc9800b72d70320f42aeeefa34e
+                       964d79f43355a4709c24e41908179d72c7e0c4f24
+                       0f743
+decapsulation_key_t = 0066b422f2a3f619f7d6e966da6fa39f0c2c4673c9
+                      67fd16dd28dc26c4eb79f5578fc8a25aff2dc0dc95
+                      bb88e082a0632609fdde8394798183ef8f9d5bbfea
+                      f7de0c
+ciphertext = 21254b1faf160a79999adb339770cda70a0d2eebbc3a3fb10aa
+             c20bd6a7555905ee4f56ff3ebe00741dc6c6a385202145f1565
+             59cae7f07cf2ac1ddcb5bd54c755bfff770ccfac6a6896a05eb
+             92254ec78efacf4162eca12d0b084996f9f8d6897a5a593ddec
+             c552c7f6d0602ab68708ec8a205ad4ad9f8ead07ea8c3ab8bcd
+             7480e191128b360e0951f4f7ee38b04db52c6b2938a31a2c3ed
+             0ce716449aff2fc05b0b83ca1ae341ab8a0b38f81531e8d5399
+             0f9ddfc9baf2308cca9e8eea5b1e21cc351fe020cf48348a5fb
+             1fd39bc193195251d76b25c290db9dfe0c598f0e1e4a1b178b4
+             c8bcf7f34d9c6bb29b3a61b3bc9441bf3a711dfe7b088744c78
+             e335ece973f3dd97420c10ffeabe7007c7021c81caf33bdd819
+             f88aa71250ff7dae855344c50729f5c1b2956e759e9622030a8
+             c23b43b300e055511c3ac0533c2b81957bc164979b57b5682bd
+             cc5f6eb2e0fd3e5e985aafb136d78d9907ffc2614557bd957e0
+             d95a367758615a8abb8f303b7d19e29bf1e94652777c2f01474
+             5c5c812d73d00c67137fa0a3ee903bcb82a9687b6c9190eef05
+             8500aab24c1712e92ac59c95ca438337431d6d9c4175acd7eb3
+             310b244f878610a4a2861e56644014eb5bab3c40680c44f64e4
+             b458c5dcfd354e374fe8814a6047f5e68f08668a1eb0ae16d27
+             965427756352b371296e889303893984b9099a76d596ae1b1a8
+             88bc3132a78b2bae2e26c0466c34fe57a872eaeb0963e0c6fd6
+             66e36258b9c151495d8a5daed63be887de1c9865cb8050f07c8
+             dcfe49f1b899ec6816e93a2b4db26d68ed00ded0b2db24603f0
+             ebe82bebd4ae4ec34b2b58d2879357322923c8ecbded3d1a605
+             75f0c5cd9f9d1c61bc089a80c2973405f5ebdd0850a4476cb2a
+             6d029f850ba245011d907ae3491a8de8af28a77c82cbe13c168
+             f4155dcce18efe0507d6b4559fd31601f8ae63a39d12c775bef
+             60c3068e9722809f183874b193c8edc36e5ac4f376619da7b58
+             68315221f03f826ce41cb127d34e33b8bba8578a5f2d248a8ff
+             5dfc60b8e7028b53482ef7a67624ba351862ca7339de07c01e4
+             e7b1316909b88392170f003a77525df139803c886c423ec335b
+             03f7fdfe5a60be9098a88ee48451be097ed0822d3a9aacd76d7
+             775d33e771668096f2e5b474825cefde542299b730b07bf3ea8
+             59faa5d097e9e4b7dd6a8061639e066d4a533beea8472de0444
+             8167585cbbf2bd7016248a7aed18074aef8efe8e9c639409d11
+             09684bc5d2952f3faef9076e687b276f800bbae63678bd33576
+             8853c807f56101570209a27f2b6035ebe5667703a2e9e156ad9
+             b059884505a48b69abadba86651487c2bf4f3b23bbe726475ba
+             82b1ea36cffa8fdc3f14c38ab6c799bc7aee67a734e3022bf16
+             51676aca9ec1ae0874d80fb662aeff5d995e333f90aa719668d
+             b5de30b02e45f5a310872eba4189ab23472833582623148f6d8
+             6eb06c9e25f4f197fffe275e236d4d9e480c86a74a824b2006e
+             061e86e28928ff86d6bf0945adbcd7e420f87274ed1fa6d8510
+             9d8521c2a7228ea28ee479872659489e243f48d9724b37da22c
+             cd17889408a27c737fa594e51c267a31da50787475a7db428bd
+             d6f03ebb404ebfdf342a446620f70cb2fac25b2e6af1c2f84fa
+             c4884921be5b6eda0c2f291a1befaaabf9ce754ce9c39500eb9
+             fcc49e5d441ce1863badfbe38861d29891210d1cf9a2b271a82
+             80ca41343435f27be3597ae9786d7e87aa2484343ee63cb1f75
+             481db87c623b77bfd60012d5559c8f92211557de83f9ca4e0d3
+             346c425914744ec444cbe6655736eddd2bbb4670c3ea5c0ccee
+             6b642ad5a10292bfd7c32b953dd89a48b0096792c1ba5a8a54f
+             7245941356a465db32e1ec215a00942d5db921c245e5ef11aff
+             9950d0b6be40f0fbb439088e7d071b46c3cb855468d26a77eb0
+             90fea02923af6a2f260bd17ede1697ce44aa2d17ac9b66d4bfa
+             6e7097bb14022e04acc73acc1c2cfa2e988a932cf0c77ea61c3
+             919990b1f78d5a264feae08e6478b135f8ed93534f78b480a86
+             e48e8e3c68646d0ecbce69de1f50248527ee6f78023a67ec9c3
+             1e3aa5f3af378f1db6406e7fdaee4e5fc45ce7292232864ff66
+             c4a1b5a2f74a9191ee83c5fe9336ca1f45e44c75665c873b309
+             0c04ae04ed96c7346b2aebdea933bb42edea16e41b7107b4de0
+             c83975ccd4609adfad3a065200400550dd64a95e311381e06f8
+             8bb80ee48601da275d0853d0e3658a2818f24ef0bdcbcb201d2
+             985532f1c6d24d91786c75b87ec1c8cf5138d30d73fba9cea92
+             8ada99017adc915a567dda21af901dea8be94dbbec3fd60a5ca
+             1bc732a8cbc0bfc709274b4ec2711eac1a1a902228559c6124f
+             d22dba06d9db89b1ab53864804824b32ef8f
+shared_secret = 4a50c30c0997c9082f7f83a7cbeb73bd84e5b35e5da0aae9
+                9d93e19500cfe9cc
+</pre><a href="#appendix-A.1-3" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-521-randomscalar-test-vectors">
+<section id="appendix-A.2">
+        <h3 id="name-p-521-randomscalar-test-vec">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-p-521-randomscalar-test-vec" class="section-name selfRef">P-521 RandomScalar Test Vectors</a>
+        </h3>
+<p id="appendix-A.2-1">Top seven bits set; succeeds after masking:<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.2-2">
+<pre>
+seed = fff07a2810d13881b7ae005d7b8a0473dc8e90dd1a387ce1ad19ad28e
+       3881830a2fecbb046e04be30a23f15690716ea141e36b646b9af7d73c
+       3c45c897f003945dbb
+scalar = 01f07a2810d13881b7ae005d7b8a0473dc8e90dd1a387ce1ad19ad2
+         8e3881830a2fecbb046e04be30a23f15690716ea141e36b646b9af7
+         d73c3c45c897f003945dbb
+</pre><a href="#appendix-A.2-2" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-3">Largest valid scalar, order - 1; succeeds:<a href="#appendix-A.2-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.2-4">
+<pre>
+seed = 01fffffffffffffffffffffffffffffffffffffffffffffffffffffff
+       ffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47
+       aebb6fb71e91386408
+scalar = 01fffffffffffffffffffffffffffffffffffffffffffffffffffff
+         ffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b889
+         9c47aebb6fb71e91386408
+</pre><a href="#appendix-A.2-4" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-5">Zero; fails:<a href="#appendix-A.2-5" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.2-6">
+<pre>
+seed = 000000000000000000000000000000000000000000000000000000000
+       000000000000000000000000000000000000000000000000000000000
+       000000000000000000
+scalar = (RandomScalar fails)
+</pre><a href="#appendix-A.2-6" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-7">Nonzero, but zero after masking; fails:<a href="#appendix-A.2-7" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.2-8">
+<pre>
+seed = fe0000000000000000000000000000000000000000000000000000000
+       000000000000000000000000000000000000000000000000000000000
+       000000000000000000
+scalar = (RandomScalar fails)
+</pre><a href="#appendix-A.2-8" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-9">Equal to the order; fails:<a href="#appendix-A.2-9" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.2-10">
+<pre>
+seed = 01fffffffffffffffffffffffffffffffffffffffffffffffffffffff
+       ffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47
+       aebb6fb71e91386409
+scalar = (RandomScalar fails)
+</pre><a href="#appendix-A.2-10" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.2-11">Equal to the order after masking; fails:<a href="#appendix-A.2-11" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.2-12">
+<pre>
+seed = fffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+       ffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47
+       aebb6fb71e91386409
+scalar = (RandomScalar fails)
+</pre><a href="#appendix-A.2-12" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-521-invalid-element-test-vectors">
+<section id="appendix-A.3">
+        <h3 id="name-p-521-invalid-element-test-">
+<a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-p-521-invalid-element-test-" class="section-name selfRef">P-521 Invalid Element Test Vectors</a>
+        </h3>
+<p id="appendix-A.3-1">Point at infinity, encoded as the single byte 0x00:<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-2">
+<pre>
+element = 00
+</pre><a href="#appendix-A.3-2" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.3-3">Compressed encoding of a valid point:<a href="#appendix-A.3-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-4">
+<pre>
+element = 0301ec2e16cb29769faf1f8050d6bf0257fc7105337a5c35154f4f
+          17d351570c6f9c06d4302368c28bfc6c51afd583559a5679e5b488
+          ed821e348112599e4163b73aeb
+</pre><a href="#appendix-A.3-4" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.3-5">Hybrid encoding (prefix 0x06 or 0x07) of a valid point:<a href="#appendix-A.3-5" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-6">
+<pre>
+element = 0701ec2e16cb29769faf1f8050d6bf0257fc7105337a5c35154f4f
+          17d351570c6f9c06d4302368c28bfc6c51afd583559a5679e5b488
+          ed821e348112599e4163b73aeb0197d1ac04fa9c7fe6f94ea7af69
+          b9d80f36f634e50eb6ff9be9bc25584649906a754858ed520c208c
+          0835744b4e613f01489c9888a61d5eca7623403d49a0e3aea9
+</pre><a href="#appendix-A.3-6" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.3-7">X coordinate equal to the field prime:<a href="#appendix-A.3-7" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-8">
+<pre>
+element = 0401ffffffffffffffffffffffffffffffffffffffffffffffffff
+          ffffffffffffffffffffffffffffffffffffffffffffffffffffff
+          ffffffffffffffffffffffffff0197d1ac04fa9c7fe6f94ea7af69
+          b9d80f36f634e50eb6ff9be9bc25584649906a754858ed520c208c
+          0835744b4e613f01489c9888a61d5eca7623403d49a0e3aea9
+</pre><a href="#appendix-A.3-8" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.3-9">Y coordinate not reduced: y + p, where (x, y) is a valid point:<a href="#appendix-A.3-9" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-10">
+<pre>
+element = 0401ec2e16cb29769faf1f8050d6bf0257fc7105337a5c35154f4f
+          17d351570c6f9c06d4302368c28bfc6c51afd583559a5679e5b488
+          ed821e348112599e4163b73aeb0397d1ac04fa9c7fe6f94ea7af69
+          b9d80f36f634e50eb6ff9be9bc25584649906a754858ed520c208c
+          0835744b4e613f01489c9888a61d5eca7623403d49a0e3aea8
+</pre><a href="#appendix-A.3-10" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.3-11">Not on the curve: the last bit of y is flipped:<a href="#appendix-A.3-11" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-12">
+<pre>
+element = 0401ec2e16cb29769faf1f8050d6bf0257fc7105337a5c35154f4f
+          17d351570c6f9c06d4302368c28bfc6c51afd583559a5679e5b488
+          ed821e348112599e4163b73aeb0197d1ac04fa9c7fe6f94ea7af69
+          b9d80f36f634e50eb6ff9be9bc25584649906a754858ed520c208c
+          0835744b4e613f01489c9888a61d5eca7623403d49a0e3aea8
+</pre><a href="#appendix-A.3-12" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="open-issues">
+<section id="appendix-B">
+      <h2 id="name-open-issues">
+<a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
+      </h2>
+<p id="appendix-B-1">[ RFC EDITOR: Please remove this section before publication. ]<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-2.1">
+          <p id="appendix-B-2.1.1"><span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span> and <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> are being revised after their RG Last Call.
+This document will follow the resolution of the open items that affect
+it, in particular the error model for invalid inputs, the requirements on
+ElementToSharedSecret (here, as for P-256 and P-384, the X coordinate), and
+the format of negative test vectors.<a href="#appendix-B-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.2">
+          <p id="appendix-B-2.2.1">The guidance on deterministic encapsulation, including whether
+implementations must not expose it to applications, will be aligned with
+<span>[<a href="#HYBRID-KEMS" class="cite xref">HYBRID-KEMS</a>]</span> and <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>.<a href="#appendix-B-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.3">
+          <p id="appendix-B-2.3.1">The format of the invalid element test vectors will be aligned with the
+negative test vectors in <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span> once those are settled.<a href="#appendix-B-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.4">
+          <p id="appendix-B-2.4.1">The reference implementation that generated the test vectors reuses the
+reference implementation of <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>, pinned to a specific revision.<a href="#appendix-B-2.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-C">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-C-1">This document reuses the structure, much of the text, and the reference
+implementation of <span>[<a href="#CONCRETE" class="cite xref">CONCRETE</a>]</span>.  Thanks to its authors, Deirdre Connolly and
+Richard Barnes.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-D">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Jelle Vos</span></div>
+<div dir="auto" class="left"><span class="org">Apple, Inc.</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:jelle_v_vos@apple.com" class="email">jelle_v_vos@apple.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
