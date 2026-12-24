@@ -72,18 +72,19 @@ Table of Contents
    1.  Introduction
    2.  Conventions and Definitions
    3.  P-521 Nominal Group
-     3.1.  Element Validation
+     3.1.  RandomScalar
+     3.2.  Element Validation
    4.  MLKEM1024-P521
-     4.1.  Deterministic Encapsulation
    5.  Security Considerations
    6.  IANA Considerations
    7.  References
      7.1.  Normative References
      7.2.  Informative References
-   Appendix A.  Test Vectors
-     A.1.  MLKEM1024-P521 Test Vectors
-     A.2.  P-521 RandomScalar Test Vectors
-     A.3.  P-521 Invalid Element Test Vectors
+   Appendix A.  Deterministic Encapsulation
+   Appendix B.  Test Vectors
+     B.1.  MLKEM1024-P521 Test Vectors
+     B.2.  P-521 RandomScalar Test Vectors
+     B.3.  P-521 Invalid Element Test Vectors
    Open Issues
    Acknowledgments
    Author's Address
@@ -159,14 +160,23 @@ Table of Contents
    Exp(p, x) -> q:  Computes the scalar multiplication of the element p
       by the scalar x, according to the group law for the curve
       specified in [SP800-186].  Implementations MUST validate p as
-      described in Section 3.1, and Exp MUST fail if p is not valid.
+      described in Section 3.2, and Exp MUST fail if p is not valid.
 
-   RandomScalar(seed) -> k:  Implemented by masking and range-checking
-      the seed, as described below.
+   RandomScalar(seed) -> k:  Masks and range-checks the seed, as
+      described in Section 3.1.
 
    ElementToSharedSecret(p) -> ss:  The shared secret is the X
       coordinate of the elliptic curve point p, encoded as an Nss-byte
       string using the Field-Element-to-Octet-String function in [SEC1].
+
+   The group constants for the P-521 group are as follows:
+
+   Nseed:  66
+   Nscalar:  66
+   Nelem:  133
+   Nss:  66
+
+3.1.  RandomScalar
 
    The RandomScalar function is defined as follows:
 
@@ -197,17 +207,10 @@ Table of Contents
 
    Because Nseed equals Nscalar, there is only one candidate.
    RandomScalar never retries: it fails if that candidate is rejected.
-   The RandomScalar test vectors in Appendix A include candidates that
+   The RandomScalar test vectors in Appendix B include candidates that
    are rejected.
 
-   The group constants for the P-521 group are as follows:
-
-   Nseed:  66
-   Nscalar:  66
-   Nelem:  133
-   Nss:  66
-
-3.1.  Element Validation
+3.2.  Element Validation
 
    An element p is valid if and only if all these properties hold:
 
@@ -252,16 +255,6 @@ Table of Contents
    Nct:  1701
    Nss:  32
 
-4.1.  Deterministic Encapsulation
-
-   Appendix A of [HYBRID-KEMS] defines deterministic encapsulation for a
-   hybrid KEM when its components support it.  As in [CONCRETE], ML-
-   KEM-1024 supports it with Nrandom = 32, and the P-521 nominal group
-   supports it with Nrandom = Nseed = 66.  MLKEM1024-P521 therefore
-   supports deterministic encapsulation with Nrandom = 98.
-
-   Deterministic encapsulation is intended for testing only.
-
 5.  Security Considerations
 
    The security considerations of [HYBRID-KEMS] and [CONCRETE] apply.
@@ -278,7 +271,7 @@ Table of Contents
       unchanged.
 
    Implementations MUST validate the P-521 part of every encapsulation
-   key and ciphertext as described in Section 3.1.  Skipping these
+   key and ciphertext as described in Section 3.2.  Skipping these
    checks exposes implementations to invalid-curve attacks, which can
    leak the private scalar.
 
@@ -383,7 +376,17 @@ Table of Contents
               Public Key Encryption", RFC 9180, DOI 10.17487/RFC9180,
               February 2022, <https://www.rfc-editor.org/rfc/rfc9180>.
 
-Appendix A.  Test Vectors
+Appendix A.  Deterministic Encapsulation
+
+   Appendix A of [HYBRID-KEMS] defines deterministic encapsulation for a
+   hybrid KEM when its components support it.  As in [CONCRETE], ML-
+   KEM-1024 supports it with Nrandom = 32, and the P-521 nominal group
+   supports it with Nrandom = Nseed = 66.  MLKEM1024-P521 therefore
+   supports deterministic encapsulation with Nrandom = 98.
+
+   Deterministic encapsulation is intended for testing only.
+
+Appendix B.  Test Vectors
 
    This section provides test vectors for MLKEM1024-P521, for the P-521
    RandomScalar function, and for P-521 element validation.
@@ -394,6 +397,7 @@ Appendix A.  Test Vectors
    *  seed - the seed used for deterministic key generation
 
    *  randomness - the randomness used for deterministic encapsulation
+      (Appendix A)
 
    *  encapsulation_key - the derived encapsulation key
 
@@ -422,14 +426,14 @@ Appendix A.  Test Vectors
    resulting scalar or an indication that RandomScalar must fail.
 
    Each invalid element test vector gives an element that is not valid
-   as described in Section 3.1, so Exp MUST fail on it for any scalar.
+   as described in Section 3.2, so Exp MUST fail on it for any scalar.
    Some of these are accepted by general-purpose point decoders: the
    single byte 0x00 is the [SEC1] encoding of the point at infinity, the
    compressed form is also defined in [SEC1], and some decoders also
    accept a third, "hybrid", form.  The vectors use a pseudorandom point
    rather than the generator.
 
-A.1.  MLKEM1024-P521 Test Vectors
+B.1.  MLKEM1024-P521 Test Vectors
 
    seed = e8487ba115cff037d6b014b1f10cd8f429553d62d6a72bbac6d9e38c0
           c6d478e
@@ -923,7 +927,7 @@ A.1.  MLKEM1024-P521 Test Vectors
    shared_secret = 4a50c30c0997c9082f7f83a7cbeb73bd84e5b35e5da0aae9
                    9d93e19500cfe9cc
 
-A.2.  P-521 RandomScalar Test Vectors
+B.2.  P-521 RandomScalar Test Vectors
 
    Top seven bits set; succeeds after masking:
 
@@ -971,7 +975,7 @@ A.2.  P-521 RandomScalar Test Vectors
           aebb6fb71e91386409
    scalar = (RandomScalar fails)
 
-A.3.  P-521 Invalid Element Test Vectors
+B.3.  P-521 Invalid Element Test Vectors
 
    Point at infinity, encoded as the single byte 0x00:
 
